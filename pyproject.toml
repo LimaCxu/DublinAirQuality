@@ -2,4 +2,13 @@
 name = "dublinairquality"
 version = "0.1.0"
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "fastapi>=0.165.2",
+    "httpx>=0.29.0",
+    "psycopg[binary]>=3.3.9",
+    "pydantic-settings>=2.16.4",
+    "pymongo>=4.20.2",
+    "python-dotenv>=1.2.4",
+    "sqlalchemy>=2.1.10",
+    "uvicorn>=0.55.0",
+]
