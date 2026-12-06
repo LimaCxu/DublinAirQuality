@@ -1,0 +1,35 @@
+services:
+  mongodb:
+    image: mongo:8.0
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:-root}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PWD:?Set MONGO_PWD in .env}
+      MONGO_AUTH_DB: ${MONGO_AUTH_DB:-admin}
+    ports:
+      - "${MONGO_IP:-127.0.0.1}:${MONGO_PORT:-27017}:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: ${PostgreSQL_USER:-postgres}
+      POSTGRES_PASSWORD: ${PostgreSQL_PWD:?Set PostgreSQL_PWD in .env}
+      POSTGRES_DB: ${PostgreSQL_DB:-dublin_air_quality}
+    ports:
+      - "${PostgreSQL_IP:-127.0.0.1}:${PostgreSQL_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  mongo_data:
+  postgres_data:
