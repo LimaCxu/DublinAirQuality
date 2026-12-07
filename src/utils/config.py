@@ -29,7 +29,12 @@ class Settings(BaseSettings):
     METEOROLOGY_URL: str
     METEOROLOGY_PARAM: str
     METEOROLOGY_TIMEZONE: str
-
+    # PostgreSQL config
+    PostgreSQL_IP: str
+    PostgreSQL_PORT: int
+    PostgreSQL_USER: str
+    PostgreSQL_PWD: str
+    PostgreSQL_DB: str
     class Config:
         env_file = ".env"
         extra = "ignore"

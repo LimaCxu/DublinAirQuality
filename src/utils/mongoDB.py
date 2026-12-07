@@ -1,5 +1,6 @@
 """
 MongoDB CRUD
+refer mongodb-with-fastapi: https://github.com/mongodb-developer/mongodb-with-fastapi/tree/master
 """
 
 from pymongo import AsyncMongoClient, ReturnDocument
