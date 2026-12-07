@@ -8,7 +8,10 @@ from functools import lru_cache
 
 ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
 
+
 class Settings(BaseSettings):
+    DUBLIN_LONGITUDE:str
+    DUBLIN_LATITUDE:str
     # MongoDB Config
     MONGO_URL: Optional[str] = None
     MONGO_IP: str
@@ -18,18 +21,22 @@ class Settings(BaseSettings):
     MONGO_DB: str
     MONGO_AUTH_DB: str
     # Air Quality API Config
-    AIR_USERNAME:str
-    AIR_PASSWORD:str
-    AIR_MONITOR:str
-    AIR_URL:str
+    AIR_USERNAME: str
+    AIR_PASSWORD: str
+    AIR_MONITOR: str
+    AIR_URL: str
+    # Meteorology API Config
+    METEOROLOGY_URL: str
+    METEOROLOGY_PARAM: str
+    METEOROLOGY_TIMEZONE: str
+
     class Config:
         env_file = ".env"
         extra = "ignore"
 
-settings = Settings(
-    _env_file=ENV_FILE,
-    _env_file_encoding='utf-8'
-)
+
+settings = Settings(_env_file=ENV_FILE, _env_file_encoding="utf-8")
+
 
 @lru_cache()
 def get_config():

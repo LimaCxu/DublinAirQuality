@@ -1,12 +1,11 @@
 """
-Store air quality data in MongoDB
+Store air quality data & meteorology  in MongoDB
 """
 
 import httpx
 
 from datetime import UTC, date, datetime, time, timedelta
-from fastapi import APIRouter, Request, status, Depends, HTTPException
-from pydantic import AwareDatetime, BaseModel
+from fastapi import APIRouter, status, Depends, HTTPException
 from pymongo import ReplaceOne
 from src.utils import deps, config
 from src.utils.mongoDB import MongoConnection
@@ -26,6 +25,9 @@ def unix_seconds(day: date) -> int:
 async def save_air_quality(
     *, db: MongoConnection = Depends(deps.get_mongo), start: date, end: date
 ):
+    """
+    store air quality data in MongoDB
+    """
     if start >= end:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "end must be later than start")
 
@@ -73,8 +75,51 @@ async def save_air_quality(
             current = batch_end
 
     return {
-        "monitor": monitor,
-        "batches": batches,
         "received": received,
-        "inserted": inserted,
     }
+
+
+@router.post("/save-meteorology", status_code=status.HTTP_201_CREATED)
+async def save_meteorology(
+    *, db: MongoConnection = Depends(deps.get_mongo), start: date, end: date
+):
+    if start > end:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "end must be later than start")
+    collection = db.db["meteorology_hourly"]
+
+    async with httpx.AsyncClient(timeout=10) as client:
+        try:
+            response = await client.post(
+                url=config.settings.METEOROLOGY_URL,
+                data={
+                    "latitude": config.settings.DUBLIN_LATITUDE,
+                    "longitude": config.settings.DUBLIN_LONGITUDE,
+                    "start_date": start,
+                    "end_date": end,
+                    "hourly": config.settings.METEOROLOGY_PARAM,
+                    "timezone": config.settings.METEOROLOGY_TIMEZONE
+                },
+            )
+            response.raise_for_status()
+            rows = response.json()
+        except Exception as e:
+            raise (status.HTTP_500_INTERNAL_SERVER_ERROR, f"error: {e}")
+
+        data = []
+        hourly = rows["hourly"]
+        fields = config.settings.METEOROLOGY_PARAM.split(",")
+        for i, date_time in enumerate(hourly["time"]):
+            document_id = f"open-meteo:dublin:{date_time}"
+            document = {
+                "_id": document_id,
+                "datetime": date_time,
+                **{field: hourly[field][i] for field in fields},
+            }
+            data.append(ReplaceOne({"_id": document_id}, document, upsert=True))
+        print(data)
+        if data:
+            # insert all datasets
+            result = await collection.bulk_write(data)
+        return {
+            "received": len(data),
+        }
