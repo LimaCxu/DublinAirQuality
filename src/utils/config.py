@@ -12,6 +12,7 @@ ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
 class Settings(BaseSettings):
     DUBLIN_LONGITUDE:str
     DUBLIN_LATITUDE:str
+    OUTPUT_DIR:str
     # MongoDB Config
     MONGO_URL: Optional[str] = None
     MONGO_IP: str

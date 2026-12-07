@@ -2,7 +2,7 @@
 training processing
 """
 import pandas as pd
-
+from pathlib import Path
 from datetime import UTC, timedelta
 
 from fastapi import APIRouter, Depends, status
@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.utils import deps
 from src.utils.sql_model import CleanedHourlyData
 from src.utils.postgre_crud import DBCRUD
+from src.utils.config import settings
 
 from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error
@@ -83,11 +84,25 @@ async def training(
     pm25_model = LinearRegression().fit(train_data[pm25_features], y_train)
     weather_model = LinearRegression().fit(train_data[weather_features], y_train)
 
+    pm25_prediction = pm25_model.predict(test_data[pm25_features])
+    weather_prediction = weather_model.predict(test_data[weather_features])
+
+    predictions = pd.DataFrame({
+        "target_time": test_data["target_time"],
+        "actual": y_test,
+        "baseline": test_data["pm2_5"],
+        "pm25": pm25_prediction,
+        "pm25_weather": weather_prediction,
+    })
+
+    output = Path(f"{settings.OUTPUT_DIR}/pm25_predictions.csv")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    predictions.to_csv(output, index=False)
     return {
         "train_samples": len(train_data),
         "test_samples": len(test_data),
         "baseline_mae": mean_absolute_error(y_test, test_data["pm2_5"]),
-        "pm25_only_mae": mean_absolute_error(
+        "pm25_mae": mean_absolute_error(
             y_test, pm25_model.predict(test_data[pm25_features])
         ),
         "pm25_weather_mae": mean_absolute_error(
