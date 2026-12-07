@@ -54,8 +54,11 @@ async def save_air_quality(
                 )
                 response.raise_for_status()
                 rows = response.json()
-            except Exception as e:
-                raise (status.HTTP_500_INTERNAL_SERVER_ERROR, f"error: {e}")
+            except (httpx.HTTPError, ValueError) as exc:
+                raise HTTPException(
+                    status_code=status.HTTP_502_BAD_GATEWAY,
+                    detail="Air-Quality request failed",
+                ) from exc
 
             seen_times = set()
             data = []
@@ -89,9 +92,9 @@ async def save_meteorology(
 
     async with httpx.AsyncClient(timeout=10) as client:
         try:
-            response = await client.post(
+            response = await client.get(
                 url=config.settings.METEOROLOGY_URL,
-                data={
+                params={
                     "latitude": config.settings.DUBLIN_LATITUDE,
                     "longitude": config.settings.DUBLIN_LONGITUDE,
                     "start_date": start,
@@ -102,8 +105,11 @@ async def save_meteorology(
             )
             response.raise_for_status()
             rows = response.json()
-        except Exception as e:
-            raise (status.HTTP_500_INTERNAL_SERVER_ERROR, f"error: {e}")
+        except (httpx.HTTPError, ValueError) as exc:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail="Open-Meteo request failed",
+            ) from exc
 
         data = []
         hourly = rows["hourly"]
@@ -112,11 +118,10 @@ async def save_meteorology(
             document_id = f"open-meteo:dublin:{date_time}"
             document = {
                 "_id": document_id,
-                "datetime": date_time,
+                "datetime": datetime.fromisoformat(date_time).strftime("%Y-%m-%d %H:%M:%S"),
                 **{field: hourly[field][i] for field in fields},
             }
             data.append(ReplaceOne({"_id": document_id}, document, upsert=True))
-        print(data)
         if data:
             # insert all datasets
             result = await collection.bulk_write(data)
