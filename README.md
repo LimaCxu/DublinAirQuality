@@ -9,3 +9,6 @@ datasets to train machine learning and AI technology to predict air pollutant co
 future air quality and evaluate model performance using the 2026 datasets, which will help
 residents to understand local air quality.
 ## 2. Project structure
+## 3. Development Process
+stroe dataset: 2025~2026 dataset in MongoDB
+clean data and store in PostgreSQL

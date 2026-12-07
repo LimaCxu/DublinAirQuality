@@ -4,6 +4,7 @@ from fastapi import FastAPI
 
 from src.storage.store_nosql import router as nosql_router
 from src.storage.store_sql import router as sql_router
+from src.analysis.algorithms import router as algorithms_router
 from src.utils.mongoDB import MongoConnection
 from src.utils.postgresql import Base, engine
 
@@ -29,3 +30,4 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Dublin Air Quality", lifespan=lifespan)
 app.include_router(nosql_router)
 app.include_router(sql_router)
+app.include_router(algorithms_router)

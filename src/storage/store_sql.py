@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.utils import deps
 from src.utils.sql_model import CleanedHourlyData
 from src.utils.mongoDB import MongoConnection
+from src.utils.postgre_crud import DBCRUD
 
 
 router = APIRouter()
@@ -27,6 +28,8 @@ async def save_cleaned_data(
         async for row in mongo.db["meteorology_hourly"].find()
     }
     air_quality_hourly = mongo.db["air_quality_hourly"].find()
+    crud = DBCRUD(db, CleanedHourlyData)
+
     async for air in air_quality_hourly:
         hour = air["datetime"]
         meteorology = meteorology_hourly.get(hour)
@@ -56,14 +59,10 @@ async def save_cleaned_data(
         })
 
     if data:
-        res = (
-            insert(CleanedHourlyData)
-            .on_conflict_do_nothing(constraint="uq_monitor_hour")
-            .returning(CleanedHourlyData.id)
-        )
         async with db.begin():
-            inserted_ids = await db.scalars(res, data)
-            inserted = len(inserted_ids.all())
+            inserted = await crud.create_many(
+                data, conflict_constraint="uq_monitor_hour"
+            )
 
         return {"matched": len(data), "inserted": inserted}
     else:
