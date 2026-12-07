@@ -1,6 +1,8 @@
 """
 training processing
 """
+import pandas as pd
+
 from datetime import UTC, timedelta
 
 from fastapi import APIRouter, Depends, status
@@ -10,6 +12,8 @@ from src.utils import deps
 from src.utils.sql_model import CleanedHourlyData
 from src.utils.postgre_crud import DBCRUD
 
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import mean_absolute_error
 
 router = APIRouter()
 
@@ -20,8 +24,8 @@ async def load_training(
 ):
     crud = DBCRUD(db, CleanedHourlyData)
     rows = await crud.get_all(order_by=CleanedHourlyData.datetime_utc)
-    data = []
-
+    train_data = []
+    test_data = []
     # Skip pairs that are not exactly one hour apart
     for current, following in zip(rows, rows[1:]):
         hour = current.datetime_utc.astimezone(UTC)
@@ -43,12 +47,50 @@ async def load_training(
         }
 
         if None not in sample.values():
-            data.append(sample)
-
-    train_count = sum(row["target_time"].year == 2025 for row in data)
+            if target_time.year == 2025:
+                train_data.append(sample)
+            elif target_time.year == 2026:
+                test_data.append(sample)
 
     return {
-        "train_samples": train_count,
-        "test_samples": len(data) - train_count,
-        "sample": data
+        "train_data": train_data,
+        "test_data": test_data
+    }
+
+
+@router.post("/training", status_code=status.HTTP_200_OK)
+async def training(
+    *, 
+    db: AsyncSession = Depends(deps.get_db),
+):
+    # training data: 2025
+    # testing data: 2026
+    data = await load_training(db=db)
+    train_data = pd.DataFrame(data['train_data'])
+    test_data = pd.DataFrame(data['test_data'])
+
+    y_train = train_data["target_pm25"].to_numpy()
+    y_test = test_data["target_pm25"].to_numpy()
+
+    pm25_features = ["pm2_5"]
+    weather_features = [
+        "pm2_5",
+        "temperature_2m",
+        "relative_humidity_2m",
+        "wind_speed_10m",
+    ]
+
+    pm25_model = LinearRegression().fit(train_data[pm25_features], y_train)
+    weather_model = LinearRegression().fit(train_data[weather_features], y_train)
+
+    return {
+        "train_samples": len(train_data),
+        "test_samples": len(test_data),
+        "baseline_mae": mean_absolute_error(y_test, test_data["pm2_5"]),
+        "pm25_only_mae": mean_absolute_error(
+            y_test, pm25_model.predict(test_data[pm25_features])
+        ),
+        "pm25_weather_mae": mean_absolute_error(
+            y_test, weather_model.predict(test_data[weather_features])
+        ),
     }

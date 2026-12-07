@@ -10,5 +10,11 @@ future air quality and evaluate model performance using the 2026 datasets, which
 residents to understand local air quality.
 ## 2. Project structure
 ## 3. Development Process
-stroe dataset: 2025~2026 dataset in MongoDB
-clean data and store in PostgreSQL
+Stroe dataset: 2025~2026 dataset in MongoDB
+Clean data and store in PostgreSQL
+Pair each hourly record with the reading exactly one hour later. Use the 2025 samples for training and the available 2026 samples for testing.
+
+Method	Test MAE (µg/m³)
+Persistence baseline (next hour = current PM2.5)	1.4146
+Linear regression: current PM2.5 only	1.4129
+Linear regression: current PM2.5 + weather	1.4136
