@@ -26,3 +26,12 @@ Linear regression: current PM2.5 + weather	1.4136<br>
 - **Training and Forecast:** I train a linear regression model for each pollutant.
 - **Compare absolute error:** For each pollutant, I compare two methods in 2026. The baseline uses the 2025 mean value as prediction. MAE is calculated for both approaches for the same hours.
 - **Saving and Output:** Saving the results to a CSV file and then show results in a line chart to compare prediction result with actual 2026 data.
+## How to Run
+```
+uv run uvicorn main:app --reload
+# Run dagster webserver
+uv run dagster dev -m src.utils.pipeline
+# add launchpad
+# start_date: "2026-01-01"
+# end_date: "2026-01-02"
+```

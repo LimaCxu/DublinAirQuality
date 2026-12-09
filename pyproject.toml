@@ -3,6 +3,8 @@ name = "dublinairquality"
 version = "0.1.0"
 requires-python = ">=3.13"
 dependencies = [
+    "dagster>=1.13.32",
+    "dagster-webserver>=1.13.32",
     "fastapi>=0.165.2",
     "httpx>=0.29.0",
     "matplotlib>=3.11.2",
