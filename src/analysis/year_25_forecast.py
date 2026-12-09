@@ -69,6 +69,7 @@ async def forecast_2026(*, db: AsyncSession = Depends(deps.get_db)):
 
         prediction_col=f"{name}_predict"
         x_time[prediction_col] = model.predict(x_2026)
+        x_time[f"{name}_26_actual"] = test_26[name]
 
         test_valid = test_26[name].notna()
         y_26_train = test_26.loc[test_valid, name]
