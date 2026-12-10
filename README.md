@@ -8,6 +8,38 @@ in one system, and then analyzing historical data to identify trends. This proje
 datasets to train machine learning and AI technology to predict air pollutant concentrations
 future air quality and evaluate model performance using the 2026 datasets, which will help
 residents to understand local air quality.
+## 2. Requirements
+- Python 3.13 or later
+- uv
+- Docker and Docker Compose
+## 3. Quick Start
+Run these commands from the project folder:
+```bash
+uv sync
+cp -n ".env example" .env
+```
+Open '.env' and set database and API.<br>
+Start the databases and FastAPI:
+```bash
+docker compose up -d mongodb postgres
+uv run uvicorn main:app --reload
+```
+Open [Swagger](http://127.0.0.1:8000/docs) to see the API.
+### Run pipe line
+Keep FastAPI running first, then open a second terminal and run:
+```bash
+uv run dagster dev -m src.utils.pipeline -p 3000
+```
+Open [Dagster](http://127.0.0.1:3000), select the 'dublin_air_quality_source' job and open Launchpad. If your database already has both years of data, you can test the pipeline with
+a short date range:
+```yaml
+resources:
+  source:
+    config:
+      api_url: http://localhost:8000
+      start_date: "2026-01-01"
+      end_date: "2026-01-02"
+```
 ## 2. Project structure
 ## 3. Development Process
 1. Stroe dataset: 2025~2026 dataset in MongoDB

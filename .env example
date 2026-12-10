@@ -1,9 +1,20 @@
 
 APP_NAME=DUBLIN_AIR
+SOURCE_DIR=
+OUTPUT_DIR=
 DUBLIN_LONGITUDE=-6.2603
 DUBLIN_LATITUDE=53.3498
 HISTORY_START_DATE=2025-01-01
 HISTORY_END_DATE=2025-12-31
+
+AIR_USERNAME=
+AIR_PASSWORD=
+AIR_MONITOR=DCC-AQ69
+AIR_URL=https://data.smartdublin.ie/sonitus-api/api/hourly-averages
+
+METEOROLOGY_URL=https://archive-api.open-meteo.com/v1/archive
+METEOROLOGY_PARAM=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,precipitation,pressure_msl
+METEOROLOGY_TIMEZONE=UTC
 
 # MongoDB
 MONGO_IP=127.0.0.1
