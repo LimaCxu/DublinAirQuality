@@ -39,6 +39,8 @@ async def forecast_2026_random_forest(*, db: AsyncSession = Depends(deps.get_db)
 async def run_forecast_2026(db, model_type, fileurl):
     crud = DBCRUD(db, CleanedHourlyData)
     rows = await crud.get_all()
+    if not rows:
+        raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, "source data is empty")
     weather_items = [
         "temperature_2m",
         "relative_humidity_2m",
@@ -64,7 +66,8 @@ async def run_forecast_2026(db, model_type, fileurl):
     data["wind_cos"] = np.cos(angle)
     train_25 = data.loc[data["time"].dt.year == 2025]
     test_26 = data.loc[data["time"].dt.year == 2026]
-
+    if train_25.empty or test_26.empty:
+        raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, "2025 data and 2026 data are necessary")
     features = weather_items + ["wind_sin", "wind_cos"]
     # fill missing value
     medians = train_25[features].median().dropna()
