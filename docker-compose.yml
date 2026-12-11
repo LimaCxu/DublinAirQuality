@@ -10,6 +10,7 @@ services:
     volumes:
       - mongo_data:/data/db
     healthcheck:
+      test: ["CMD", "mongosh", "--host", "mongodb", "--quiet", "--eval", "db.adminCommand({ping: 1})"]
       interval: 5s
       timeout: 5s
       retries: 12
@@ -29,7 +30,31 @@ services:
       interval: 5s
       timeout: 5s
       retries: 12
-
+  api:
+    build: .
+    env_file: .env
+    environment:
+      MONGO_IP: mongodb
+      MONGO_PORT: "27017"
+      PostgreSQL_IP: postgres
+      PostgreSQL_PORT: "5432"
+      OUTPUT_DIR: /app/results/outputs
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./results/outputs:/app/results/outputs
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+  dagste:
+    build: .
+    command: ["/app/.venv/bin/dagster", "dev", "-m", "src.utils.pipeline", "--host", "0.0.0.0", "--port", "3000"]
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
 volumes:
   mongo_data:
   postgres_data:
