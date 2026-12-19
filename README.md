@@ -85,6 +85,30 @@ To stop the application:
 docker compose down
 ```
 Database records are kept in Docker volumes.
+### 5.2 Database Initialization
+
+No manual database setup is required when using Docker
+Compose with new database volumes.
+
+- PostgreSQL automatically creates the `dublin_air_quality`
+  database during the first startup.
+- FastAPI uses SQLAlchemy to create the `cleaned_hourly_data`
+  table if it does not exist.
+- MongoDB automatically creates the database and collections
+  when data is first inserted.
+
+The MongoDB collections are:
+
+- `air_quality_hourly`
+- `meteorology_hourly`
+
+Both databases are initially empty.
+
+To collect and process data, run the Dagster workflow
+described in Section 6.1.
+
+Docker volumes keep existing database records when
+containers are stopped or recreated.
 ## 6. Data Collection and Workflow
 ### 6.1 Dagster Pipeline
 1. Open http://localhost:3000.
