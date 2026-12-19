@@ -87,11 +87,14 @@ def save_2026_figure():
 
     fig = Figure(figsize=(13, 9), layout="constrained")
     FigureCanvasAgg(fig)
-    axes = fig.subplots(3, 2, sharex=True)
+
+    axes = fig.subplots(3, 2, sharex=False)
+
     for ax, (name, title) in zip(axes.flat, pollutants.items()):
         actual_col = f"{name}_26_actual"
         linear_col = f"{name}_predict"
         forest_col = f"{name}_rf"
+
         columns = [actual_col, linear_col, forest_col]
 
         if not all(col in data.columns for col in columns):
@@ -99,29 +102,44 @@ def save_2026_figure():
             continue
 
         paired = data[columns].dropna()
+
         if paired.empty:
             ax.set_title(f"{title} — no matching observations")
             continue
 
-        linear_mae = (paired[actual_col] - paired[linear_col]).abs().mean()
-        forest_mae = (paired[actual_col] - paired[forest_col]).abs().mean()
+        linear_mae = (
+            paired[actual_col] - paired[linear_col]
+        ).abs().mean()
+
+        forest_mae = (
+            paired[actual_col] - paired[forest_col]
+        ).abs().mean()
 
         bars = ax.barh(
             ["Linear regression", "Random forest"],
             [linear_mae, forest_mae],
             color=["#D94E00", "#007A5E"],
         )
+
         ax.bar_label(bars, fmt="%.2f", padding=4)
-        ax.set_xlim(0, max(linear_mae, forest_mae, 0.01) * 1.2)
+
+        ax.set_xlim(
+            0, max(linear_mae, forest_mae, 0.01) * 1.2
+        )
+
         ax.set_title(f"{title} · {len(paired):,} hours")
         ax.grid(axis="x", alpha=0.25)
         ax.set_axisbelow(True)
 
-    fig.suptitle("Dublin air pollution, 2026: Linear Regression vs Random Forest")
-    fig.supxlabel("Date (UTC)")
-    fig.supylabel("Daily mean concentration")
+    fig.suptitle(
+        "Dublin air pollution, 2026: Linear Regression vs Random Forest"
+    )
+
+    fig.supxlabel("Mean Absolute Error (MAE)")
+    fig.supylabel("Prediction Model")
 
     output = output_dir / "pollutant_comparison_2026.png"
+
     fig.savefig(output, dpi=150)
 
     return {"path": str(output)}
